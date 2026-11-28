@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --bg-main: #0B0F0E;
+    --bg-surface: #121A17;
+    --bg-card: #18221E;
+    --primary: #28C98A;
+    --success: #45D99D;
+    --danger: #F06D70;
+    --text-main: #F1F5F2;
+    --text-muted: #8D9A92;
+    --border-subtle: #26332D;
+  }
+
+  html,
+  body {
+    background-color: #0B0F0E;
+    color: #F1F5F2;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Prevent unexpected iOS zoom on input focus by guaranteeing >= 16px on mobile */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}

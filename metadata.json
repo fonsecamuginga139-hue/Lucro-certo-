@@ -1,0 +1,6 @@
+{
+  "name": "LUCRO CERTO",
+  "description": "Calculadora de precificação, margem, markup e descontos para comerciantes. Sabe quanto ganhas antes de vender.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
