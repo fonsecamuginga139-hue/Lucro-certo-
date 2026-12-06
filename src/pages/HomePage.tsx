@@ -1,7 +1,7 @@
-import { ArrowRight, Calculator, Clock, Package, Percent, TrendingUp } from 'lucide-react';
+import { ArrowRight, Calculator, Clock, Package, TrendingUp } from 'lucide-react';
 import { formatDateTimePT, getGreetingPT } from '../lib/utils';
 import { formatCurrency, formatPercent } from '../math/pricing';
-import type { CalculatorSubView, CurrencyCode, Product, SimulationRecord, TabId } from '../types';
+import type { CurrencyCode, Product, SimulationRecord, TabId } from '../types';
 import { BrandMark } from '../components/BrandMark';
 import { Button } from '../components/ui/button';
 import { Card, CardContent } from '../components/ui/card';
@@ -10,14 +10,14 @@ interface HomePageProps {
   currency: CurrencyCode;
   products: Product[];
   simulations: SimulationRecord[];
-  onNavigate: (tab: TabId, subView?: CalculatorSubView) => void;
+  onNavigate: (tab: TabId) => void;
   onOpenSimulationInCalculator: (sim: SimulationRecord) => void;
 }
 
 const SIMULATION_TYPE_LABEL: Record<SimulationRecord['type'], string> = {
-  recommended: 'Preço recomendado',
-  analyze: 'Análise de preço',
-  discount: 'Simulação de desconto',
+  recommended: 'Margem definida',
+  analyze: 'Preço analisado',
+  discount: 'Simulação anterior',
 };
 
 export function HomePage({
@@ -52,28 +52,19 @@ export function HomePage({
               {greeting}. Sabe quanto ganhas antes de vender.
             </h1>
             <p className="text-sm sm:text-base text-[#8D9A92] leading-relaxed">
-              Calcula o preço ideal de venda, confirma a tua margem real e testa descontos sem
-              arriscar prejuízo.
+              Calcula o preço ideal de venda ou confirma o lucro e a margem do preço que já
+              praticas.
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 shrink-0">
+          <div className="shrink-0">
             <Button
               size="lg"
-              onClick={() => onNavigate('calculate', 'pricing')}
+              onClick={() => onNavigate('calculate')}
               className="w-full sm:w-auto"
             >
               <Calculator className="h-5 w-5" />
               Calcular preço
-            </Button>
-            <Button
-              variant="secondary"
-              size="lg"
-              onClick={() => onNavigate('calculate', 'discount')}
-              className="w-full sm:w-auto"
-            >
-              <Percent className="h-4 w-4 text-[#28C98A]" />
-              Simular desconto
             </Button>
           </div>
         </div>
@@ -140,7 +131,7 @@ export function HomePage({
               </p>
             </div>
             <div className="pt-1">
-              <Button onClick={() => onNavigate('calculate', 'pricing')}>
+              <Button onClick={() => onNavigate('calculate')}>
                 Começar primeiro cálculo
                 <ArrowRight className="h-4 w-4" />
               </Button>
@@ -244,7 +235,7 @@ export function HomePage({
             <div className="space-y-2.5">
               <button
                 type="button"
-                onClick={() => onNavigate('calculate', 'pricing')}
+                onClick={() => onNavigate('calculate')}
                 className="w-full text-left rounded-2xl bg-[#18221E] border border-[#26332D] hover:border-[#28C98A]/60 p-4 transition-colors cursor-pointer flex items-center justify-between gap-3 min-h-[68px]"
               >
                 <div>
@@ -252,23 +243,7 @@ export function HomePage({
                     Calcular preço de venda
                   </span>
                   <span className="block text-xs text-[#8D9A92] mt-0.5">
-                    Define custos e margem desejada
-                  </span>
-                </div>
-                <ArrowRight className="h-4 w-4 text-[#28C98A] shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onNavigate('calculate', 'discount')}
-                className="w-full text-left rounded-2xl bg-[#18221E] border border-[#26332D] hover:border-[#28C98A]/60 p-4 transition-colors cursor-pointer flex items-center justify-between gap-3 min-h-[68px]"
-              >
-                <div>
-                  <span className="block text-sm font-semibold text-[#F1F5F2]">
-                    Simular desconto seguro
-                  </span>
-                  <span className="block text-xs text-[#8D9A92] mt-0.5">
-                    Testa promoções sem vender abaixo do custo
+                    Define custos, margem ou analisa o teu preço
                   </span>
                 </div>
                 <ArrowRight className="h-4 w-4 text-[#28C98A] shrink-0" />

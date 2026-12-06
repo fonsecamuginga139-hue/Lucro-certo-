@@ -99,8 +99,8 @@ export function parseMonetaryInput(raw: string): number {
 }
 
 export function validateCosts(costs: ProductCosts): { valid: boolean; error?: string } {
-  const fields: Array<[keyof ProductCosts, string]> = [
-    ['purchaseCost', 'Custo de compra ou produção'],
+  const fields: Array<[keyof Omit<ProductCosts, 'customExpenses'>, string]> = [
+    ['purchaseCost', 'Custo do produto ou produção'],
     ['transport', 'Transporte'],
     ['packaging', 'Embalagem'],
     ['commissions', 'Comissões'],
@@ -109,7 +109,7 @@ export function validateCosts(costs: ProductCosts): { valid: boolean; error?: st
   ];
 
   for (const [key, label] of fields) {
-    const val = costs[key];
+    const val = costs[key] ?? 0;
     if (!Number.isFinite(val)) {
       return { valid: false, error: `${label} contém um valor inválido.` };
     }
@@ -118,17 +118,42 @@ export function validateCosts(costs: ProductCosts): { valid: boolean; error?: st
     }
   }
 
+  if (Array.isArray(costs.customExpenses)) {
+    for (const exp of costs.customExpenses) {
+      if (!Number.isFinite(exp.amount)) {
+        return {
+          valid: false,
+          error: `A despesa "${exp.name || 'extra'}" contém um valor inválido.`,
+        };
+      }
+      if (exp.amount < 0) {
+        return {
+          valid: false,
+          error: `A despesa "${exp.name || 'extra'}" não pode ser negativa.`,
+        };
+      }
+    }
+  }
+
   return { valid: true };
 }
 
 export function calculateTotalCost(costs: ProductCosts): number {
+  const customSum = Array.isArray(costs.customExpenses)
+    ? costs.customExpenses.reduce(
+        (acc, item) => acc + (Number.isFinite(item.amount) ? item.amount : 0),
+        0
+      )
+    : 0;
+
   const sum =
     (Number.isFinite(costs.purchaseCost) ? costs.purchaseCost : 0) +
     (Number.isFinite(costs.transport) ? costs.transport : 0) +
     (Number.isFinite(costs.packaging) ? costs.packaging : 0) +
-    (Number.isFinite(costs.commissions) ? costs.commissions : 0) +
-    (Number.isFinite(costs.otherVariable) ? costs.otherVariable : 0) +
-    (Number.isFinite(costs.fixedPerUnit) ? costs.fixedPerUnit : 0);
+    (Number.isFinite(costs.commissions) ? (costs.commissions ?? 0) : 0) +
+    (Number.isFinite(costs.otherVariable) ? (costs.otherVariable ?? 0) : 0) +
+    (Number.isFinite(costs.fixedPerUnit) ? (costs.fixedPerUnit ?? 0) : 0) +
+    customSum;
 
   return roundCurrency(Math.max(0, sum));
 }

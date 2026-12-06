@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Calculator, Copy, Eye, Package, Plus, Search, Trash2 } from 'lucide-react';
 import { formatDateTimePT, formatShortDatePT, generateId } from '../lib/utils';
-import { formatCurrency, formatPercent, roundCurrency, roundPercent } from '../math/pricing';
+import { formatCurrency, formatPercent, roundCurrency } from '../math/pricing';
 import type { CurrencyCode, Product } from '../types';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Button } from '../components/ui/button';
@@ -35,11 +35,7 @@ export function ProductsPage({
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return products;
-    return products.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        (p.category && p.category.toLowerCase().includes(q))
-    );
+    return products.filter((p) => p.name.toLowerCase().includes(q));
   }, [products, query]);
 
   const handleDuplicate = async (product: Product) => {
@@ -101,7 +97,7 @@ export function ProductsPage({
           />
           <Input
             aria-label="Pesquisar produtos"
-            placeholder="Pesquisar por nome ou categoria..."
+            placeholder="Pesquisar produto por nome..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="pl-10"
@@ -152,15 +148,14 @@ export function ProductsPage({
                         {product.name}
                       </h2>
                       <p className="text-xs text-[#8D9A92] mt-0.5 truncate">
-                        {product.category || 'Sem categoria'} · Atualizado em{' '}
-                        {formatShortDatePT(product.updatedAt)}
+                        Atualizado em {formatShortDatePT(product.updatedAt)}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
                       <span className="block text-base font-bold text-[#28C98A] tabular-nums">
                         {formatCurrency(product.recommendedPrice, currency)}
                       </span>
-                      <span className="block text-[11px] text-[#8D9A92]">Preço recomendado</span>
+                      <span className="block text-[11px] text-[#8D9A92]">Preço de venda</span>
                     </div>
                   </div>
 
@@ -245,9 +240,7 @@ export function ProductsPage({
         title={detailProduct?.name ?? 'Detalhes do produto'}
         description={
           detailProduct
-            ? `${detailProduct.category || 'Sem categoria'} · Criado em ${formatDateTimePT(
-                detailProduct.createdAt
-              )}`
+            ? `Criado em ${formatDateTimePT(detailProduct.createdAt)}`
             : undefined
         }
       >
@@ -255,7 +248,7 @@ export function ProductsPage({
           <div className="space-y-4">
             <div className="rounded-xl bg-[#121A17] border border-[#26332D] p-4 space-y-2.5 text-sm">
               <div className="flex justify-between">
-                <span className="text-[#8D9A92]">Custo de compra / produção</span>
+                <span className="text-[#8D9A92]">Custo do produto / produção</span>
                 <span className="font-medium tabular-nums">
                   {formatCurrency(detailProduct.costs.purchaseCost, currency)}
                 </span>
@@ -272,26 +265,40 @@ export function ProductsPage({
                   {formatCurrency(detailProduct.costs.packaging, currency)}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-[#8D9A92]">Comissões</span>
-                <span className="font-medium tabular-nums">
-                  {formatCurrency(detailProduct.costs.commissions, currency)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#8D9A92]">Outras despesas variáveis</span>
-                <span className="font-medium tabular-nums">
-                  {formatCurrency(detailProduct.costs.otherVariable, currency)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-[#8D9A92]">Despesas fixas por unidade</span>
-                <span className="font-medium tabular-nums">
-                  {formatCurrency(detailProduct.costs.fixedPerUnit, currency)}
-                </span>
-              </div>
+              {detailProduct.costs.customExpenses?.map((exp) => (
+                <div key={exp.id} className="flex justify-between">
+                  <span className="text-[#8D9A92]">{exp.name || 'Despesa extra'}</span>
+                  <span className="font-medium tabular-nums">
+                    {formatCurrency(exp.amount, currency)}
+                  </span>
+                </div>
+              ))}
+              {(detailProduct.costs.commissions ?? 0) > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[#8D9A92]">Comissões</span>
+                  <span className="font-medium tabular-nums">
+                    {formatCurrency(detailProduct.costs.commissions ?? 0, currency)}
+                  </span>
+                </div>
+              )}
+              {(detailProduct.costs.otherVariable ?? 0) > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[#8D9A92]">Outras despesas</span>
+                  <span className="font-medium tabular-nums">
+                    {formatCurrency(detailProduct.costs.otherVariable ?? 0, currency)}
+                  </span>
+                </div>
+              )}
+              {(detailProduct.costs.fixedPerUnit ?? 0) > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[#8D9A92]">Despesas fixas</span>
+                  <span className="font-medium tabular-nums">
+                    {formatCurrency(detailProduct.costs.fixedPerUnit ?? 0, currency)}
+                  </span>
+                </div>
+              )}
               <div className="pt-2 border-t border-[#26332D] flex justify-between font-semibold">
-                <span>Custo total unitário</span>
+                <span>Custo total</span>
                 <span className="tabular-nums">
                   {formatCurrency(detailProduct.totalCost, currency)}
                 </span>
@@ -300,24 +307,19 @@ export function ProductsPage({
 
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div className="rounded-xl bg-[#121A17] border border-[#26332D] p-3">
-                <span className="text-xs text-[#8D9A92]">Preço recomendado</span>
+                <span className="text-xs text-[#8D9A92]">Preço de venda</span>
                 <p className="mt-1 font-bold text-[#28C98A] tabular-nums">
                   {formatCurrency(detailProduct.recommendedPrice, currency)}
                 </p>
               </div>
               <div className="rounded-xl bg-[#121A17] border border-[#26332D] p-3">
-                <span className="text-xs text-[#8D9A92]">Margem / Markup</span>
+                <span className="text-xs text-[#8D9A92]">Lucro / Margem</span>
                 <p className="mt-1 font-semibold text-[#F1F5F2] tabular-nums">
-                  {formatPercent(detailProduct.desiredMargin)} /{' '}
-                  {formatPercent(
-                    detailProduct.totalCost > 0
-                      ? roundPercent(
-                          ((detailProduct.recommendedPrice - detailProduct.totalCost) /
-                            detailProduct.totalCost) *
-                            100
-                        )
-                      : 0
-                  )}
+                  {formatCurrency(
+                    roundCurrency(detailProduct.recommendedPrice - detailProduct.totalCost),
+                    currency
+                  )}{' '}
+                  · {formatPercent(detailProduct.desiredMargin)}
                 </p>
               </div>
             </div>

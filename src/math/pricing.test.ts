@@ -129,3 +129,25 @@ test('parseMonetaryInput and formatCurrency handle high values and Portuguese fo
   assert.ok(formatCurrency(10000, 'AOA').includes('Kz'));
   assert.ok(formatCurrency(10000, 'USD').startsWith('$'));
 });
+
+test('customExpenses are summed into totalCost and validated against negatives', () => {
+  const validCosts = {
+    purchaseCost: 6000,
+    transport: 500,
+    packaging: 300,
+    customExpenses: [
+      { id: 'e1', name: 'Comissão', amount: 150 },
+      { id: 'e2', name: 'Saco', amount: 50 },
+    ],
+  };
+  assert.equal(validateCosts(validCosts).valid, true);
+  assert.equal(calculateTotalCost(validCosts), 7000);
+
+  const negExpense = {
+    purchaseCost: 6000,
+    transport: 0,
+    packaging: 0,
+    customExpenses: [{ id: 'e1', name: 'Taxa', amount: -20 }],
+  };
+  assert.equal(validateCosts(negExpense).valid, false);
+});

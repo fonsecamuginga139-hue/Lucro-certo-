@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 import { useAppData } from './hooks/useAppData';
-import type { CalculatorSubView, Product, SimulationRecord, TabId } from './types';
+import type { Product, SimulationRecord, TabId } from './types';
 import { FeedbackToast, type ToastMessage } from './components/FeedbackToast';
 import { AppShell } from './components/layout/AppShell';
 import { CalculatorPage, type CalculatorDraft } from './pages/CalculatorPage';
@@ -28,7 +28,6 @@ export default function App() {
   } = useAppData();
 
   const [activeTab, setActiveTab] = useState<TabId>('home');
-  const [calculatorSubView, setCalculatorSubView] = useState<CalculatorSubView>('pricing');
   const [calculatorDraft, setCalculatorDraft] = useState<CalculatorDraft | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -47,24 +46,19 @@ export default function App() {
     }, 3600);
   }, []);
 
-  const handleNavigate = (tab: TabId, subView?: CalculatorSubView) => {
+  const handleNavigate = (tab: TabId) => {
     setActiveTab(tab);
-    if (tab === 'calculate' && subView) {
-      setCalculatorSubView(subView);
-    }
   };
 
   const handleOpenProductInCalculator = (product: Product) => {
     setCalculatorDraft({
       editingProductId: product.id,
       productName: product.name,
-      category: product.category,
       costs: product.costs,
       mode: 'recommended',
       desiredMargin: product.desiredMargin,
       sellingPrice: product.recommendedPrice,
     });
-    setCalculatorSubView('pricing');
     setActiveTab('calculate');
   };
 
@@ -73,59 +67,33 @@ export default function App() {
       ? products.find((p) => p.id === sim.productId)
       : undefined;
 
-    if (sim.type === 'discount') {
-      setCalculatorDraft({
-        editingProductId: linkedProduct?.id,
-        productName: sim.productName,
-        category: sim.category,
-        costs: linkedProduct?.costs ?? {
-          purchaseCost: sim.totalCost,
-          transport: 0,
-          packaging: 0,
-          commissions: 0,
-          otherVariable: 0,
-          fixedPerUnit: 0,
-        },
-        mode: 'analyze',
-        desiredMargin: Math.max(0, Math.min(99.9, sim.marginPercent)),
-        sellingPrice: sim.analyzedPrice,
-      });
-      setCalculatorSubView('pricing');
-      setActiveTab('calculate');
-      return;
-    }
+    const mode = sim.type === 'discount' ? 'analyze' : sim.type;
 
     setCalculatorDraft({
       editingProductId: linkedProduct?.id,
       productName: sim.productName,
-      category: sim.category,
       costs: linkedProduct?.costs ?? {
         purchaseCost: sim.totalCost,
         transport: 0,
         packaging: 0,
-        commissions: 0,
-        otherVariable: 0,
-        fixedPerUnit: 0,
       },
-      mode: sim.type,
+      mode,
       desiredMargin:
-        sim.type === 'recommended'
-          ? Math.max(0, Math.min(99.9, sim.marginPercent))
-          : 30,
+        mode === 'recommended'
+          ? Math.max(0, Math.min(90, Math.round(sim.marginPercent)))
+          : 20,
       sellingPrice: sim.analyzedPrice,
     });
-    setCalculatorSubView('pricing');
     setActiveTab('calculate');
   };
 
   const handleCreateNewProduct = () => {
     setCalculatorDraft(null);
-    setCalculatorSubView('pricing');
     setActiveTab('calculate');
   };
 
   return (
-    <AppShell activeTab={activeTab} onTabChange={(tab) => handleNavigate(tab)}>
+    <AppShell activeTab={activeTab} onTabChange={handleNavigate}>
       {error && (
         <div
           role="alert"
@@ -160,8 +128,6 @@ export default function App() {
             <CalculatorPage
               currency={settings.currency}
               products={products}
-              subView={calculatorSubView}
-              onSubViewChange={setCalculatorSubView}
               draft={calculatorDraft}
               onClearDraft={() => setCalculatorDraft(null)}
               onSaveProduct={upsertProduct}

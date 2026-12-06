@@ -57,13 +57,17 @@ export function validateBackupPayload(raw: unknown): BackupValidationResult {
       return { valid: false, error: 'Produto com campos obrigatórios inválidos no backup.' };
     }
     const c = p.costs as Record<string, unknown>;
+    const commissions = c.commissions ?? 0;
+    const otherVariable = c.otherVariable ?? 0;
+    const fixedPerUnit = c.fixedPerUnit ?? 0;
+
     if (
       !isFiniteNonNegative(c.purchaseCost) ||
       !isFiniteNonNegative(c.transport) ||
       !isFiniteNonNegative(c.packaging) ||
-      !isFiniteNonNegative(c.commissions) ||
-      !isFiniteNonNegative(c.otherVariable) ||
-      !isFiniteNonNegative(c.fixedPerUnit) ||
+      !isFiniteNonNegative(commissions) ||
+      !isFiniteNonNegative(otherVariable) ||
+      !isFiniteNonNegative(fixedPerUnit) ||
       !isFiniteNonNegative(p.totalCost) ||
       !isFiniteNonNegative(p.desiredMargin) ||
       p.desiredMargin >= 100 ||
@@ -71,6 +75,16 @@ export function validateBackupPayload(raw: unknown): BackupValidationResult {
     ) {
       return { valid: false, error: `Valores numéricos inválidos no produto "${String(p.name)}".` };
     }
+
+    const customExpenses = Array.isArray(c.customExpenses)
+      ? c.customExpenses
+          .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+          .map((item, idx) => ({
+            id: typeof item.id === 'string' && item.id.trim() ? item.id : `exp_${idx}`,
+            name: typeof item.name === 'string' ? item.name.trim() : '',
+            amount: isFiniteNonNegative(item.amount) ? item.amount : 0,
+          }))
+      : undefined;
 
     validProducts.push({
       id: p.id,
@@ -80,9 +94,10 @@ export function validateBackupPayload(raw: unknown): BackupValidationResult {
         purchaseCost: c.purchaseCost,
         transport: c.transport,
         packaging: c.packaging,
-        commissions: c.commissions,
-        otherVariable: c.otherVariable,
-        fixedPerUnit: c.fixedPerUnit,
+        ...(customExpenses ? { customExpenses } : {}),
+        ...(commissions > 0 ? { commissions } : {}),
+        ...(otherVariable > 0 ? { otherVariable } : {}),
+        ...(fixedPerUnit > 0 ? { fixedPerUnit } : {}),
       },
       totalCost: p.totalCost,
       desiredMargin: p.desiredMargin,

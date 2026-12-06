@@ -1,20 +1,26 @@
 export type TabId = 'home' | 'calculate' | 'products' | 'history' | 'settings';
 
-export type CalculatorSubView = 'pricing' | 'discount';
-
 export type CalculationMode = 'recommended' | 'analyze';
 
 export type CurrencyCode = 'AOA' | 'USD' | 'EUR' | 'BRL' | 'ZAR';
 
 export type ProfitabilityStatus = 'profit' | 'breakeven' | 'loss';
 
+export interface CustomExpense {
+  id: string;
+  name: string;
+  amount: number;
+}
+
 export interface ProductCosts {
   purchaseCost: number;
   transport: number;
   packaging: number;
-  commissions: number;
-  otherVariable: number;
-  fixedPerUnit: number;
+  customExpenses?: CustomExpense[];
+  // Optional legacy fields kept for backward compatibility with older saved records
+  commissions?: number;
+  otherVariable?: number;
+  fixedPerUnit?: number;
 }
 
 export interface Product {
